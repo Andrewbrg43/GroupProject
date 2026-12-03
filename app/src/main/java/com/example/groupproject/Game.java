@@ -43,10 +43,14 @@ public class Game {
     public Cell getCell(int row, int col) { return cells[row][col]; }
 
     public boolean isWon() { return state == WON; }
+    public boolean isPlaying() { return !isWon() && !isLost(); }
     public boolean isLost() { return state == LOST; }
 
     //true after selected first tile, generates mines after so you never immediately lose
     public boolean isStarted() { return minesPlaced; }
+
+    //for playing sounds, check how many revealed tiles there are
+    public int getRevealedCount() { return revealedCount; }
 
     //showing how many mines are left, at least how many the player thinks
     public int getMinesLeft() { return mineCount - flagCount; }

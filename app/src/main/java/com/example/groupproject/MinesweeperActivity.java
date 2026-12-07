@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
+import android.media.AudioManager;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -29,10 +30,12 @@ public class MinesweeperActivity extends AppCompatActivity {
     private BoardView boardView;
     private TextView minesText;
     private TextView timerText;
+    private SoundManager sounds;
 
     private int difficulty;
     private int seconds;
     private boolean timerRunning = false;
+    private boolean endPending = false;
 
     // keep running the runnable every second
     private final Handler handler = new Handler();
@@ -45,10 +48,23 @@ public class MinesweeperActivity extends AppCompatActivity {
         }
     };
 
+    // shows things after win/lose animation has time to play
+    private final Runnable showEndDialog = new Runnable() {
+        @Override
+        public void run() {
+            if (!isFinishing()) {
+                showEndDialog();
+            }
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_minesweeper);
+        // phone volume buttons have control here
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+        sounds = SoundManager.getInstance(this);
 
         boardView = (BoardView) findViewById(R.id.board_view);
         minesText = (TextView) findViewById(R.id.mines_text);
@@ -70,14 +86,34 @@ public class MinesweeperActivity extends AppCompatActivity {
         boardView.setOnCellActionListener(new BoardView.OnCellActionListener() {
             @Override
             public void onReveal(int row, int col) {
+                if (!game.isPlaying()) {
+                    return;
+                }
+                int openedBefore = game.getRevealedCount();
                 game.reveal(row, col);
-                afterMove();
+
+                // picking sound
+                if (game.isLost()) {
+                    sounds.playExplosion();
+                } else if (game.isWon()) {
+                    sounds.playWin();
+                } else if (game.getRevealedCount() > openedBefore) {
+                    sounds.playReveal();
+                }
+                afterMove(row, col);
             }
 
             @Override
             public void onFlag(int row, int col) {
+                if (!game.isPlaying()) {
+                    return;
+                }
+                int minesLeftBefore = game.getMinesLeft();
                 game.toggleFlag(row, col);
-                afterMove();
+                if (game.getMinesLeft() != minesLeftBefore) {
+                    sounds.playFlag();   // only if a flag was added/removed
+                }
+                afterMove(row, col);
             }
         });
 
@@ -88,6 +124,7 @@ public class MinesweeperActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         handler.removeCallbacks(tick);   // stop the timer when not on game
+        sounds.pauseMusic();
     }
 
     @Override
@@ -96,6 +133,14 @@ public class MinesweeperActivity extends AppCompatActivity {
         if (timerRunning) {
             handler.postDelayed(tick, 1000);
         }
+        sounds.startMusic();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        handler.removeCallbacks(tick);
+        handler.removeCallbacks(showEndDialog);
     }
 
     // making new game
@@ -109,16 +154,20 @@ public class MinesweeperActivity extends AppCompatActivity {
     }
 
     //called whenever the player does something
-    private void afterMove() {
+    /** Called after every tap or flag. */
+    private void afterMove(int row, int col) {
         if (game.isStarted()) {
-            startTimer();   // does nothing if it is already running
+            startTimer();   // does nothing if already running
         }
-        boardView.invalidate();   // redraw board
+        boardView.onGameChanged(row, col);   // redraw and start animations
         updateDisplays();
 
-        if (game.isWon() || game.isLost()) {
+        if ((game.isWon() || game.isLost()) && !endPending) {
+            endPending = true;
             stopTimer();
-            showEndDialog();
+            // wait for animation before ending
+            int delay = game.isWon() ? BoardView.WIN_ANIM_MS : BoardView.LOSS_ANIM_MS;
+            handler.postDelayed(showEndDialog, delay);
         }
     }
 
@@ -132,7 +181,10 @@ public class MinesweeperActivity extends AppCompatActivity {
     private void stopTimer() {
         timerRunning = false;
         handler.removeCallbacks(tick);
+        handler.removeCallbacks(showEndDialog);
+        endPending = false;
     }
+
 
     private void updateDisplays() {
         minesText.setText(String.format(Locale.getDefault(), "%03d", game.getMinesLeft()));

@@ -11,7 +11,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class MainActivity extends AppCompatActivity {
-    //private SoundManager sounds;
+    private SoundManager sounds;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -19,7 +19,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
-        //sounds = SoundManager.getInstance(this);
+        sounds = SoundManager.getInstance(this);
 
         Button playButton = (Button) findViewById(R.id.play_button);
         Button settingsButton = (Button) findViewById(R.id.settings_button);
@@ -31,24 +31,24 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-       /* settingsButton.setOnClickListener(new View.OnClickListener() {
+        settingsButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 startActivity(new Intent(MainActivity.this, SettingsActivity.class));
             }
-        }); */
+        });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        //sounds.startMusic();
+        sounds.startMusic();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-       // sounds.pauseMusic();
+        sounds.pauseMusic();
     }
 
 

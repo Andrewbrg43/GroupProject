@@ -15,11 +15,8 @@ import android.graphics.RectF;
 
 public class TiltLevel {
 
-    static final int SPIKE_WIDTH = 10;
-    static final int SPIKE_HEIGHT = 10;
-
     static final int BALL_RADIUS = 5;
-    static final int END_RADIUS = 2;
+    static final int END_RADIUS = 5;
 
     // Current position of centre of ball
     PointF ball;
@@ -32,7 +29,7 @@ public class TiltLevel {
     Point end;
 
     // Array of all spikes on map
-    ArrayList<Point> spikes = new ArrayList<>();
+    ArrayList<RectF> spikes = new ArrayList<>();
 
     // Array of all walls on map
     ArrayList<RectF> walls = new ArrayList<>();
@@ -86,14 +83,20 @@ public class TiltLevel {
         if(line != null) {
             String[] spikeEntries = line.split(";");
             for(String spikeString : spikeEntries) {
-                String[] pointString = spikeString.split(",");
-                int x1 = Integer.parseInt(pointString[0]);
-                int y1 = Integer.parseInt(pointString[1]);
+                String[] rectString = spikeString.split(",");
+                int x1 = Integer.parseInt(rectString[0]);
+                int y1 = Integer.parseInt(rectString[1]);
+                int x2 = Integer.parseInt(rectString[2]);
+                int y2 = Integer.parseInt(rectString[3]);
+                RectF spikeRect = new RectF(x1, y1, x2, y2);
 
-                spikes.add(new Point(x1, y1));
+                // Ensure that x1 < x2 and y1 < y2
+                spikeRect.sort();
+
+                spikes.add(spikeRect);
             }
         } else {
-            throw new ParseException("Missing spikes", linesRead);
+            throw new ParseException("Missing walls", linesRead);
         }
 
         line = lineReader.readLine();

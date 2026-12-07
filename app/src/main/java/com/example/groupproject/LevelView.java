@@ -1,5 +1,7 @@
 package com.example.groupproject;
 
+import static java.lang.Math.min;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -7,6 +9,7 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.view.GestureDetector;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -16,8 +19,10 @@ public class LevelView extends View {
 
     private TiltLevel level;
 
-    private final int viewportHeight = 200;
-    private final int viewportWidth = 200;
+    private final float viewportHeight = 250;
+    private final float viewportWidth = 250;
+
+    private final float END_RADIUS_GFX = 8.0F;
 
     float offsetX;
     float offsetY;
@@ -28,6 +33,9 @@ public class LevelView extends View {
 
     private final Paint ballPaint = new Paint();
     private final Paint wallPaint = new Paint();
+    private final Paint spikePaint = new Paint();
+
+    private final Paint endPaint = new Paint();
 
     public LevelView(Context context) {
         super(context);
@@ -44,6 +52,10 @@ public class LevelView extends View {
         ballPaint.setStyle(Paint.Style.FILL);
         wallPaint.setColor(Color.parseColor("#895129"));
         wallPaint.setStyle(Paint.Style.FILL);
+        spikePaint.setColor(Color.parseColor("#000000"));
+        spikePaint.setStyle(Paint.Style.FILL);
+        endPaint.setColor(Color.parseColor("#008000"));
+        endPaint.setStyle(Paint.Style.FILL);
 
         setScale();
     }
@@ -60,30 +72,55 @@ public class LevelView extends View {
 
         drawBall(canvas);
 
-        for (RectF wall : level.walls) {
+        for (RectF wall : level.walls)
             drawWall(canvas, wall);
-        }
+
+        for (RectF spike : level.spikes)
+            drawSpike(canvas, spike);
+
+        drawEnd(canvas);
     }
 
     private void drawBall(Canvas canvas) {
-        canvas.drawCircle(offsetX , offsetY, TiltLevel.BALL_RADIUS*((scaleX+scaleY)/2), ballPaint);
 
         canvas.drawOval(offsetX - TiltLevel.BALL_RADIUS*scaleX, offsetY - TiltLevel.BALL_RADIUS*scaleY,
                 offsetX + TiltLevel.BALL_RADIUS*scaleX, offsetY + TiltLevel.BALL_RADIUS*scaleY,
                 ballPaint);
     }
 
-    private void drawWall(Canvas canvas, RectF wall) {
-        RectF camera = new RectF((float) (level.ball.x - viewportWidth/2.0),
-                (float) (level.ball.y - viewportHeight/2.0), (float) (level.ball.x + viewportWidth/2.0),
-                (float) (level.ball.y + viewportHeight/2.0));
-        if(RectF.intersects(camera, wall)) {
-            canvas.drawRect(offsetX - (level.ball.x - wall.left)*scaleX,
-                    offsetY - (level.ball.y - wall.top)*scaleY,
-                    offsetX - (level.ball.x - wall.right)*scaleX,
-                    offsetY - (level.ball.y - wall.bottom)*scaleY,
-                    wallPaint);
+    private void drawEnd(Canvas canvas) {
+        RectF camera = new RectF((float) (level.ball.x - offsetX/scaleX),
+                (float) (level.ball.y - offsetY/scaleY), (float) (level.ball.x + offsetX/scaleX),
+                (float) (level.ball.y + offsetY/scaleY));
+       if(Collision.rectFCircleIntersect(camera, level.end.x, level.end.y, END_RADIUS_GFX)) {
+            canvas.drawOval(offsetX - (level.ball.x - (level.end.x - END_RADIUS_GFX))*scaleX,
+                    offsetY - (level.ball.y - (level.end.y - END_RADIUS_GFX))*scaleY,
+                    offsetX - (level.ball.x - (level.end.x + END_RADIUS_GFX))*scaleX,
+                    offsetY - (level.ball.y - (level.end.y + END_RADIUS_GFX))*scaleY,
+                    endPaint);
         }
+    }
+
+
+    private void drawObject(Canvas canvas, RectF object, Paint objectPaint) {
+        RectF camera = new RectF((float) (level.ball.x - offsetX/scaleX),
+                (float) (level.ball.y - offsetY/scaleY), (float) (level.ball.x + offsetX/scaleX),
+                (float) (level.ball.y + offsetY/scaleY));
+        if(RectF.intersects(camera, object)) {
+            canvas.drawRect( offsetX - (level.ball.x - object.left)*scaleX,
+                    offsetY - (level.ball.y - object.top)*scaleY,
+                    offsetX - (level.ball.x - object.right)*scaleX,
+                    offsetY - (level.ball.y - object.bottom)*scaleY,
+                    objectPaint);
+        }
+    }
+
+    private void drawWall(Canvas canvas, RectF wall) {
+        drawObject(canvas, wall, wallPaint);
+    }
+
+    private  void drawSpike(Canvas canvas, RectF spike) {
+        drawObject(canvas, spike, spikePaint);
     }
 
 
@@ -94,9 +131,12 @@ public class LevelView extends View {
     }
 
     private void setScale(){
-        offsetX = getWidth()/2;
-        offsetY = getHeight()/2;
+        offsetX = (float) (getWidth()/2.0);
+        offsetY = (float) (getHeight()/2.0);
         scaleX = getWidth()/viewportWidth;
         scaleY = getHeight()/viewportHeight;
+        float minScale = min(scaleX, scaleY);
+        scaleX = minScale;
+        scaleY = minScale;
     }
 }

@@ -8,6 +8,7 @@ import android.hardware.SensorManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.TextView;
 
@@ -31,6 +32,7 @@ public class TiltGame extends AppCompatActivity {
     private final float maxDist = 5.0F;
 
     private SensorManager sensorManager;
+    private WindowManager windowManager;
     private GyroInputSystem ballInput;
 
     private final Runnable tick = new Runnable() {
@@ -48,7 +50,9 @@ public class TiltGame extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_tiltgame);
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
-        ballInput = new GyroInputSystem(sensorManager);
+        WindowManager wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+
+        ballInput = new GyroInputSystem(sensorManager, wm);
         ballInput.start();
         setLevel(R.raw.level1);
     }
@@ -71,9 +75,8 @@ public class TiltGame extends AppCompatActivity {
     // Update ball position based on gyroscope
     private void updateBall() {
         float[] inputs = ballInput.getInput();
-        // Move right to test if rendering works
         level.ball.x += maxDist*inputs[0];
-        level.ball.y += maxDist*inputs[1]*-1;
+        level.ball.y += maxDist*inputs[1];
 
 
         // Check if end circles intersect

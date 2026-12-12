@@ -70,8 +70,6 @@ public class LevelView extends View {
         if (level == null)
             return;
 
-        drawBall(canvas);
-
         for (RectF wall : level.walls)
             drawWall(canvas, wall);
 
@@ -79,6 +77,8 @@ public class LevelView extends View {
             drawSpike(canvas, spike);
 
         drawEnd(canvas);
+
+        drawBall(canvas);
     }
 
     private void drawBall(Canvas canvas) {

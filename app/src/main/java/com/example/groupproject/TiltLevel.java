@@ -15,8 +15,8 @@ import android.graphics.RectF;
 
 public class TiltLevel {
 
-    static final int BALL_RADIUS = 5;
-    static final int END_RADIUS = 5;
+    static final float BALL_RADIUS = 5F;
+    static final float END_RADIUS = 0.2F;
 
     // Current position of centre of ball
     PointF ball;

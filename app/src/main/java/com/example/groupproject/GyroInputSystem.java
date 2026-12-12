@@ -5,6 +5,9 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.util.Log;
+import android.view.Display;
+import android.view.Surface;
+import android.view.WindowManager;
 
 public class GyroInputSystem implements SensorEventListener, IInputSource{
 
@@ -22,13 +25,17 @@ public class GyroInputSystem implements SensorEventListener, IInputSource{
 
     private final SensorManager sensorManager;
     private final Sensor rotationVectorSensor;
+    private WindowManager windowManager;
+    private Display display;
 
     private final float[] rotationMatrix = new float[9];
     private final float[] orientationRad = new float[3];
 
     private volatile Angles latestAngles = new Angles(0f, 0f, 0f);
 
-    public GyroInputSystem(SensorManager sensorManager) {
+    public GyroInputSystem(SensorManager sensorManager, WindowManager windowManager) {
+        this.windowManager = windowManager;
+        this.display = windowManager.getDefaultDisplay();
         this.sensorManager = sensorManager;
         this.rotationVectorSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
     }
@@ -52,30 +59,44 @@ public class GyroInputSystem implements SensorEventListener, IInputSource{
     }
 
     public float[] getInput(){
+        float x, y;
+        switch (display.getRotation()) {
+            case Surface.ROTATION_90:
+                x = -1*(latestAngles.pitchDeg/30);
+                y = -1*latestAngles.rollDeg/30;
+                break;
+            case Surface.ROTATION_180:
+                x = latestAngles.rollDeg/30*-1;
+                y = (latestAngles.pitchDeg/30);
+                break;
+            case Surface.ROTATION_270:
+                x = latestAngles.pitchDeg/30;
+                y = (latestAngles.rollDeg/30);
+                break;
+            case Surface.ROTATION_0:
+            default:
+                x = latestAngles.rollDeg/30;
+                y = -1*(latestAngles.pitchDeg/30);
+                break;
+        }
+
         return new float[]{
-                Math.clamp(latestAngles.rollDeg/30, -1, 1),
-                Math.clamp(latestAngles.pitchDeg/30, -1, 1),
+                Math.clamp(x, -1, 1),
+                Math.clamp(y, -1, 1),
         };
     }
 
     @Override
     public void onSensorChanged(SensorEvent event) {
-//        Log.d("SENSOR", "testing");
-        switch(event.sensor.getType()) {
-            case Sensor.TYPE_ROTATION_VECTOR:
-                Log.d("SENSOR", "Rotating");
-                SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values);
-                SensorManager.getOrientation(rotationMatrix, orientationRad);
+        if(event.sensor.getType() != Sensor.TYPE_ROTATION_VECTOR) return;
+        SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values);
+        SensorManager.getOrientation(rotationMatrix, orientationRad);
 
-                float yawDeg = (float) Math.toDegrees(orientationRad[0]);
-                float pitchDeg = (float) Math.toDegrees(orientationRad[1]);
-                float rollDeg = (float) Math.toDegrees(orientationRad[2]);
+        float yawDeg = (float) Math.toDegrees(orientationRad[0]);
+        float pitchDeg = (float) Math.toDegrees(orientationRad[1]);
+        float rollDeg = (float) Math.toDegrees(orientationRad[2]);
 
-                latestAngles = new Angles(yawDeg, pitchDeg, rollDeg);
-                return;
-            default:
-                return;
-        }
+        latestAngles = new Angles(yawDeg, pitchDeg, rollDeg);
     }
 
     @Override

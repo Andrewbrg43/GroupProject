@@ -37,6 +37,7 @@ public class SettingsActivity extends AppCompatActivity {
         soundBox.setChecked(sounds.isSoundOn());
         musicBox.setChecked(sounds.isMusicOn());
 
+
         soundBox.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {

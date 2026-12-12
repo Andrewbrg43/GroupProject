@@ -33,6 +33,8 @@ public class SoundManager {
     private final int explosionId;
     private final int winId;
 
+    private final int shatterId;
+
     private boolean soundOn;
     private boolean musicOn;
 
@@ -53,11 +55,14 @@ public class SoundManager {
                 .build();
 
 
+        shatterId = soundPool.load(context, R.raw.ballshatter, 1);
         revealId = soundPool.load(context, R.raw.reveal, 1);
         flagId = soundPool.load(context, R.raw.flag, 1);
         explosionId = soundPool.load(context, R.raw.explosion, 1);
         winId = soundPool.load(context, R.raw.win, 1);
     }
+
+    public void playShatter() { play(shatterId); }
 
 
     public void playReveal() { play(revealId); }

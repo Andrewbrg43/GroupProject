@@ -38,6 +38,9 @@ public class GyroInputSystem implements SensorEventListener, IInputSource{
         this.display = windowManager.getDefaultDisplay();
         this.sensorManager = sensorManager;
         this.rotationVectorSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+        if(this.rotationVectorSensor == null)
+            throw new UnsupportedOperationException(
+                    "Missing gyroscope");
     }
 
     public boolean isAvailable() {

@@ -5,12 +5,14 @@ import android.content.DialogInterface;
 import android.graphics.PointF;
 import android.graphics.RectF;
 import android.hardware.SensorManager;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -25,6 +27,10 @@ public class TiltGame extends AppCompatActivity {
 
     private TiltLevel level;
     private LevelView levelView;
+
+    private final int[] levelResList = {R.raw.level1, R.raw.level2};
+
+    private int currLevel;
     private final Handler handler = new Handler();
 
     private boolean timerRunning = false;
@@ -34,6 +40,7 @@ public class TiltGame extends AppCompatActivity {
     private SensorManager sensorManager;
     private WindowManager windowManager;
     private GyroInputSystem ballInput;
+    private SoundManager sounds;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -48,13 +55,23 @@ public class TiltGame extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        currLevel = 0;
         setContentView(R.layout.activity_tiltgame);
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
-        WindowManager wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+        windowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
 
-        ballInput = new GyroInputSystem(sensorManager, wm);
-        ballInput.start();
-        setLevel(R.raw.level1);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+        sounds = SoundManager.getInstance(this);
+
+        try {
+            ballInput = new GyroInputSystem(sensorManager, windowManager);
+            ballInput.start();
+        } catch (Exception e) {
+            Toast.makeText(this, "This game requires a gyroscope to play", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+        setLevel(levelResList[currLevel]);
     }
 
     private void setLevel(int levelResource) {
@@ -100,11 +117,15 @@ public class TiltGame extends AppCompatActivity {
         AlertDialog.Builder dialog = new AlertDialog.Builder(this);
         dialog.setTitle(R.string.win_title);
         dialog.setCancelable(false);
-        dialog.setPositiveButton(R.string.play_again,
+        String positiveString = (currLevel != (levelResList.length - 1)) ? "Next Level" : "Play Again";
+
+        dialog.setPositiveButton(positiveString,
                 new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialogInterface, int buttonId) {
-                        setLevel(R.raw.level1);
+                        currLevel += 1;
+                        currLevel %= levelResList.length;
+                        setLevel(levelResList[currLevel]);
                     }
                 });
         dialog.setNegativeButton(R.string.menu,
@@ -117,6 +138,8 @@ public class TiltGame extends AppCompatActivity {
         dialog.show();
     }
     private void levelDeath() {
+        sounds.playShatter();
+
         stopTimer();
         AlertDialog.Builder dialog = new AlertDialog.Builder(this);
         dialog.setTitle("You lost!");

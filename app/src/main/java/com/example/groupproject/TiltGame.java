@@ -1,5 +1,6 @@
 package com.example.groupproject;
 
+import android.content.Context;
 import android.content.DialogInterface;
 import android.graphics.PointF;
 import android.graphics.RectF;
@@ -46,9 +47,9 @@ public class TiltGame extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_tiltgame);
-        sensorManager = (SensorManager) this.getSystemService(this.SENSOR_SERVICE);
-        if(ballInput == null)
-            ballInput = new GyroInputSystem(sensorManager);
+        sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        ballInput = new GyroInputSystem(sensorManager);
+        ballInput.start();
         setLevel(R.raw.level1);
     }
 
@@ -72,7 +73,7 @@ public class TiltGame extends AppCompatActivity {
         float[] inputs = ballInput.getInput();
         // Move right to test if rendering works
         level.ball.x += maxDist*inputs[0];
-        level.ball.y += maxDist*inputs[1];
+        level.ball.y += maxDist*inputs[1]*-1;
 
 
         // Check if end circles intersect

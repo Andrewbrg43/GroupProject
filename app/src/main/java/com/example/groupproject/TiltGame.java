@@ -3,6 +3,7 @@ package com.example.groupproject;
 import android.content.DialogInterface;
 import android.graphics.PointF;
 import android.graphics.RectF;
+import android.hardware.SensorManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.View;
@@ -26,6 +27,11 @@ public class TiltGame extends AppCompatActivity {
 
     private boolean timerRunning = false;
 
+    private final float maxDist = 5.0F;
+
+    private SensorManager sensorManager;
+    private GyroInputSystem ballInput;
+
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
@@ -40,6 +46,9 @@ public class TiltGame extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_tiltgame);
+        sensorManager = (SensorManager) this.getSystemService(this.SENSOR_SERVICE);
+        if(ballInput == null)
+            ballInput = new GyroInputSystem(sensorManager);
         setLevel(R.raw.level1);
     }
 
@@ -60,9 +69,10 @@ public class TiltGame extends AppCompatActivity {
 
     // Update ball position based on gyroscope
     private void updateBall() {
+        float[] inputs = ballInput.getInput();
         // Move right to test if rendering works
-        level.ball.x += 0.5;
-        level.ball.y += 0.5;
+        level.ball.x += maxDist*inputs[0];
+        level.ball.y += maxDist*inputs[1];
 
 
         // Check if end circles intersect

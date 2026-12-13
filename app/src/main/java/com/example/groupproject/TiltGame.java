@@ -8,23 +8,18 @@ import android.hardware.SensorManager;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
-import android.view.View;
 import android.view.WindowManager;
-import android.widget.Button;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.graphics.shapes.PointTransformer;
 
 import java.io.IOException;
 import java.text.ParseException;
-import java.util.Locale;
-
 
 public class TiltGame extends AppCompatActivity {
 
+    private BallPhysics physics;
     private TiltLevel level;
     private LevelView levelView;
 
@@ -86,14 +81,16 @@ public class TiltGame extends AppCompatActivity {
         }
 
         levelView.setLevel(level);
+        physics = new BallPhysics(level);
         startTimer();
     }
 
     // Update ball position based on gyroscope
     private void updateBall() {
         float[] inputs = ballInput.getInput();
-        level.ball.x += maxDist*inputs[0];
-        level.ball.y += maxDist*inputs[1];
+        physics.step(inputs[0], inputs[1]);
+        //level.ball.x += maxDist*inputs[0];
+        //level.ball.y += maxDist*inputs[1];
 
 
         // Check if end circles intersect
@@ -171,6 +168,8 @@ public class TiltGame extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         if (timerRunning) {
+            handler.removeCallbacks(tick);
+            physics.resume();
             handler.postDelayed(tick, 1000/60);
         }
     }
@@ -178,6 +177,7 @@ public class TiltGame extends AppCompatActivity {
     private void startTimer() {
         if (!timerRunning) {
             timerRunning = true;
+            physics.resume();
             handler.postDelayed(tick, 1000);
         }
     }

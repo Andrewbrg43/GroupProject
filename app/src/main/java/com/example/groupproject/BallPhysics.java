@@ -15,7 +15,6 @@ import android.graphics.RectF;
  */
 public class BallPhysics {
 
-    // ---- Tuning values (adjust on a real device) ----
     private static final float ACCELERATION = 600f;     // units/s^2 at full tilt
     private static final float FRICTION = 2f;           // slows the ball, 1/s (top speed is approx acceleration / friction)
     private static final float MAX_SPEED = 250f;        // units/s

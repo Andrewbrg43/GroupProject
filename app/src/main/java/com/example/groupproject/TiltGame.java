@@ -145,7 +145,8 @@ public class TiltGame extends AppCompatActivity {
                 new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialogInterface, int buttonId) {
-                        setLevel(R.raw.level1);
+                        currLevel = 0;
+                        setLevel(levelResList[currLevel]);
                     }
                 });
         dialog.setNegativeButton(R.string.menu,

@@ -154,7 +154,6 @@ public class MinesweeperActivity extends AppCompatActivity {
     }
 
     //called whenever the player does something
-    /** Called after every tap or flag. */
     private void afterMove(int row, int col) {
         if (game.isStarted()) {
             startTimer();   // does nothing if already running
